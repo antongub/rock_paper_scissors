@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:rock_paper_scissors/assetConfig.dart';
 
 class Hand extends StatefulWidget {
   @override
@@ -9,33 +9,26 @@ class Hand extends StatefulWidget {
 }
 
 class _HandState extends State<Hand> {
-  String imageName = "images/paper.png";
+  String currentImage = basicConfig['rock'];
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: Image.asset(imageName),
+      icon: Image.asset(currentImage),
       iconSize: 100,
-      onPressed: randomImage,
+      onPressed: changeCurrentImage,
     );
   }
 
-  void randomImage() {
-    Random random = new Random();
-    int randomNumber = random.nextInt(3);
+  changeCurrentImage() {
+    setState(() {
+      currentImage = getRandomImage();
+    });
+  }
 
-    if (randomNumber == 0) {
-      setState(() {
-        this.imageName = "images/paper.png";
-      });
-    } else if (randomNumber == 1) {
-      setState(() {
-        this.imageName = "images/rock.png";
-      });
-    } else {
-      setState(() {
-        this.imageName = "images/scissors.png";
-      });
-    }
+  String getRandomImage() {
+    Random random = new Random();
+    int randomNumber = random.nextInt(basicConfig.length);
+    return basicConfig.values.elementAt(randomNumber);
   }
 }
