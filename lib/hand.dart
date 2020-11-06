@@ -1,8 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'dart:math';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:rock_paper_scissors/assetConfig.dart';
 import 'package:shake_event/shake_event.dart';
+import 'package:flutter_vibrate/flutter_vibrate.dart';
 
 class Hand extends StatefulWidget {
   @override
@@ -13,6 +15,9 @@ class _HandState extends State<Hand>
     with TickerProviderStateMixin, ShakeHandler {
   String currentImage = basicConfig['rock'];
   int counter = 0;
+  bool blocked = false;
+  bool _canVibrate = true;
+  String _tooltip = "Schnick";
 
   AnimationController _shakeController;
   AnimationController _finalShakeController;
@@ -50,6 +55,18 @@ class _HandState extends State<Hand>
       TweenSequenceItem(
           tween: Tween<double>(begin: 50.0, end: 100.0), weight: 1),
     ]).animate(_finalShakeController);
+
+    configureVibration();
+  }
+
+  configureVibration() async {
+    bool canVibrate = await Vibrate.canVibrate;
+    setState(() {
+      _canVibrate = canVibrate;
+      _canVibrate
+          ? print("This device can vibrate")
+          : print("This device cannot vibrate");
+    });
   }
 
   @override
@@ -62,13 +79,13 @@ class _HandState extends State<Hand>
         icon: Image.asset(currentImage),
         iconSize: _growAnimation.value,
         onPressed: handleShake,
+        tooltip: _tooltip,
       ),
     ));
   }
 
   @override
   shakeEventListener() {
-    print("shakeEvent");
     handleShake();
     return super.shakeEventListener();
   }
@@ -82,12 +99,14 @@ class _HandState extends State<Hand>
 
   void shake() {
     resetImage();
+    var _type = FeedbackType.medium;
+    Vibrate.feedback(_type);
     _shakeController.reset();
     _shakeController.forward();
   }
 
   void finalShake() {
-    resetShakeListeners();
+    Vibrate.vibrate();
     randomizeImage();
     _finalShakeController.reset();
     _finalShakeController.forward();
@@ -110,12 +129,24 @@ class _HandState extends State<Hand>
   }
 
   void handleShake() {
-    counter++;
-    if (counter < 3) {
-      shake();
-    } else {
-      finalShake();
-      counter = 0;
+    if (blocked == false) {
+      counter++;
+      if (counter < 3) {
+        if (counter == 1) {
+          _tooltip = "Schnick";
+        }
+        if (counter == 2) {
+          _tooltip = "Schnack";
+        }
+        shake();
+      } else {
+        finalShake();
+        _tooltip = "Schnuck";
+        counter = 0;
+      }
+      blocked = true;
+      // blocks the shake to trigger for 500 milliseconds
+      Timer(Duration(milliseconds: 500), () => blocked = false);
     }
   }
 }
