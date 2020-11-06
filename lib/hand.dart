@@ -9,21 +9,61 @@ class Hand extends StatefulWidget {
   _HandState createState() => _HandState();
 }
 
-class _HandState extends State<Hand> with ShakeHandler {
+class _HandState extends State<Hand>
+    with TickerProviderStateMixin, ShakeHandler {
   String currentImage = basicConfig['rock'];
   int counter = 0;
+
+  AnimationController _shakeController;
+  AnimationController _finalShakeController;
+  Animation _growAnimation;
+  Animation _moveAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    )..addListener(() {
+        setState(() {});
+      });
+
+    _finalShakeController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    )..addListener(() {
+        setState(() {});
+      });
+
+    _moveAnimation = TweenSequence([
+      TweenSequenceItem(tween: Tween<double>(begin: 0.0, end: 20.0), weight: 1),
+      TweenSequenceItem(
+          tween: Tween<double>(begin: 20.0, end: -20.0), weight: 1),
+      TweenSequenceItem(
+          tween: Tween<double>(begin: -20.0, end: 0.0), weight: 1),
+    ]).animate(_shakeController);
+
+    _growAnimation = TweenSequence([
+      TweenSequenceItem(
+          tween: Tween<double>(begin: 100.0, end: 50.0), weight: 1),
+      TweenSequenceItem(
+          tween: Tween<double>(begin: 50.0, end: 100.0), weight: 1),
+    ]).animate(_finalShakeController);
+  }
 
   @override
   Widget build(BuildContext context) {
     startListeningShake(15);
-
     return Container(
+        child: Transform.translate(
+      offset: Offset(_moveAnimation.value, 0.0),
       child: IconButton(
         icon: Image.asset(currentImage),
-        iconSize: 100,
-        onPressed: randomizeImage,
+        iconSize: _growAnimation.value,
+        onPressed: handleShake,
       ),
-    );
+    ));
   }
 
   @override
@@ -37,34 +77,44 @@ class _HandState extends State<Hand> with ShakeHandler {
   void dispose() {
     resetShakeListeners();
     super.dispose();
+    _shakeController.dispose();
+  }
+
+  void shake() {
+    resetImage();
+    _shakeController.reset();
+    _shakeController.forward();
+  }
+
+  void finalShake() {
+    resetShakeListeners();
+    randomizeImage();
+    _finalShakeController.reset();
+    _finalShakeController.forward();
+  }
+
+  void resetImage() {
+    setState(() {
+      this.currentImage = basicConfig['rock'];
+    });
   }
 
   void randomizeImage() {
-    String randomImage;
-
-    // If the same Image is picked by the randomizer, choose another one
-    do {
-      randomImage = getRandomImage();
-    } while (this.currentImage == randomImage);
+    Random random = new Random();
+    int randomNumber = random.nextInt(basicConfig.length);
+    String randomImage = basicConfig.values.elementAt(randomNumber);
 
     setState(() {
       this.currentImage = randomImage;
     });
   }
 
-  String getRandomImage() {
-    Random random = new Random();
-    int randomNumber = random.nextInt(basicConfig.length);
-    return basicConfig.values.elementAt(randomNumber);
-  }
-
   void handleShake() {
     counter++;
-
-    print("Shake $counter");
-    if (counter >= 3) {
-      // resetShakeListeners(); //TODO: do i need that?
-      randomizeImage();
+    if (counter < 3) {
+      shake();
+    } else {
+      finalShake();
       counter = 0;
     }
   }
