@@ -13,9 +13,9 @@ class Hand extends StatefulWidget {
 
 class _HandState extends State<Hand>
     with TickerProviderStateMixin, ShakeHandler {
-  String currentImage = basicConfig['rock'];
-  int counter = 0;
-  bool blocked = false;
+  String _currentImage = basicConfig['rock'];
+  int _counter = 0;
+  bool _blocked = false;
   bool _canVibrate = true;
   String _tooltip = "Schnick";
 
@@ -27,6 +27,39 @@ class _HandState extends State<Hand>
   @override
   void initState() {
     super.initState();
+    initAnimations();
+    initVibration();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    startListeningShake(15);
+    return Container(
+        child: Transform.translate(
+      offset: Offset(_moveAnimation.value, 0),
+      child: IconButton(
+        icon: Image.asset(_currentImage),
+        iconSize: _growAnimation.value,
+        onPressed: handleShake,
+        tooltip: _tooltip,
+      ),
+    ));
+  }
+
+  @override
+  shakeEventListener() {
+    handleShake();
+    return super.shakeEventListener();
+  }
+
+  @override
+  void dispose() {
+    resetShakeListeners();
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  initAnimations() {
     _shakeController = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
@@ -55,52 +88,21 @@ class _HandState extends State<Hand>
       TweenSequenceItem(
           tween: Tween<double>(begin: 50.0, end: 100.0), weight: 1),
     ]).animate(_finalShakeController);
-
-    configureVibration();
   }
 
-  configureVibration() async {
+  initVibration() async {
     bool canVibrate = await Vibrate.canVibrate;
     setState(() {
       _canVibrate = canVibrate;
       _canVibrate
-          ? print("This device can vibrate")
-          : print("This device cannot vibrate");
+          ? print("[Application][Hand][Vibration]This device can vibrate")
+          : print("[Application][Hand][Vibration]This device cannot vibrate");
     });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    startListeningShake(15);
-    return Container(
-        child: Transform.translate(
-      offset: Offset(_moveAnimation.value, 0.0),
-      child: IconButton(
-        icon: Image.asset(currentImage),
-        iconSize: _growAnimation.value,
-        onPressed: handleShake,
-        tooltip: _tooltip,
-      ),
-    ));
-  }
-
-  @override
-  shakeEventListener() {
-    handleShake();
-    return super.shakeEventListener();
-  }
-
-  @override
-  void dispose() {
-    resetShakeListeners();
-    super.dispose();
-    _shakeController.dispose();
   }
 
   void shake() {
     resetImage();
-    var _type = FeedbackType.medium;
-    Vibrate.feedback(_type);
+    Vibrate.feedback(FeedbackType.medium);
     _shakeController.reset();
     _shakeController.forward();
   }
@@ -114,7 +116,7 @@ class _HandState extends State<Hand>
 
   void resetImage() {
     setState(() {
-      this.currentImage = basicConfig['rock'];
+      this._currentImage = basicConfig['rock'];
     });
   }
 
@@ -124,29 +126,29 @@ class _HandState extends State<Hand>
     String randomImage = basicConfig.values.elementAt(randomNumber);
 
     setState(() {
-      this.currentImage = randomImage;
+      this._currentImage = randomImage;
     });
   }
 
   void handleShake() {
-    if (blocked == false) {
-      counter++;
-      if (counter < 3) {
-        if (counter == 1) {
+    if (_blocked == false) {
+      _counter++;
+      if (_counter < 3) {
+        if (_counter == 1) {
           _tooltip = "Schnick";
         }
-        if (counter == 2) {
+        if (_counter == 2) {
           _tooltip = "Schnack";
         }
         shake();
       } else {
         finalShake();
         _tooltip = "Schnuck";
-        counter = 0;
+        _counter = 0;
       }
-      blocked = true;
+      _blocked = true;
       // blocks the shake to trigger for 500 milliseconds
-      Timer(Duration(milliseconds: 500), () => blocked = false);
+      Timer(Duration(milliseconds: 500), () => _blocked = false);
     }
   }
 }
